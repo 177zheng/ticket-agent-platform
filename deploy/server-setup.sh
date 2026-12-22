@@ -276,15 +276,33 @@ WantedBy=multi-user.target
 UNIT
 
 # 环境变量文件（改 LLM Key 就改这里，不用动 service）
-[ -f "$INSTALL_DIR/env" ] || $SUDO tee "$INSTALL_DIR/env" >/dev/null <<'ENVF'
+if [ ! -f "$INSTALL_DIR/env" ]; then
+    # 安装时随机生成 JWT 签名密钥，不再留占位符 —— 避免默认密钥被带上生产。
+    # 优先 openssl rand -hex（输出即 64 位纯字母数字，熵 256bit）；
+    # 回退到 /dev/urandom + base64 过滤（取 96 字节保证过滤后仍够长）。
+    if command -v openssl >/dev/null 2>&1; then
+        JWT_RANDOM=$(openssl rand -hex 32)
+    else
+        JWT_RANDOM=$(head -c 96 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-64)
+    fi
+    if [ "${#JWT_RANDOM}" -lt 32 ]; then
+        warn "随机密钥生成异常（长度 ${#JWT_RANDOM}），已回退为固定占位值，请手动修改 $INSTALL_DIR/env"
+        JWT_RANDOM="CHANGE_ME_PLEASE_USE_A_LONG_RANDOM_STRING_32PLUS"
+    fi
+    $SUDO tee "$INSTALL_DIR/env" >/dev/null <<ENVF
 # 大模型配置：mode 改 openai 并填 key 即可接入真实模型
 LLM_MODE=mock
 LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
 LLM_API_KEY=
 LLM_MODEL=glm-4.6
-# JWT 密钥，上线前务必换成 32 位以上随机串
-JWT_SECRET=CHANGE_ME_PLEASE_USE_A_LONG_RANDOM_STRING_32PLUS
+# JWT 签名密钥（安装时随机生成，权限 600，勿外泄）。
+# 泄露或需要强制所有已登录用户下线时，改掉此值并重启即可让旧 token 立即失效。
+JWT_SECRET=${JWT_RANDOM}
+# 生产环境强制校验：若 JWT_SECRET 变回占位值，应用拒绝启动（fail-fast）
+REQUIRE_EXPLICIT_SECRET=true
 ENVF
+    info "已生成 $INSTALL_DIR/env（含随机 JWT 密钥，长度 ${#JWT_RANDOM}）"
+fi
 $SUDO chmod 600 "$INSTALL_DIR/env"
 
 $SUDO chown -R "$APP_USER:$APP_USER" "$INSTALL_DIR" 2>/dev/null || $SUDO chown -R "$APP_USER" "$INSTALL_DIR"

@@ -74,9 +74,16 @@ app:
     top-k: 3
 
   security:
-    # ⚠️ 生产环境必须修改！用 Keepass 生成 64 位随机字符串
-    secret: ${JWT_SECRET:change-me-in-production-please-use-a-long-random-secret-key}
+    # ⚠️ 生产环境必须配置！用 openssl rand -base64 48 生成
+    # 下面的占位值配合 require-explicit-secret=true 会让应用拒绝启动，避免默认密钥上生产
+    secret: ${JWT_SECRET:CHANGE_ME_PLEASE_USE_A_LONG_RANDOM_STRING_32PLUS}
+    # true：若 secret 仍是占位值则启动失败（fail-fast）
+    require-explicit-secret: ${REQUIRE_EXPLICIT_SECRET:true}
     token-ttl-hours: 12
+    # 登录限流：10 分钟内失败 5 次 → 锁定 10 分钟
+    login-max-attempts: 5
+    login-window-minutes: 10
+    login-block-minutes: 10
     cors-origins:
       # 生产环境只允许实际域名
       - http://localhost:5173

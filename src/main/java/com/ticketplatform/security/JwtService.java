@@ -29,22 +29,39 @@ public class JwtService {
     private final long ttlHours;
 
     public JwtService(AppProperties props) {
-        this.secret = props.getSecurity().getSecret().getBytes(StandardCharsets.UTF_8);
+        String raw = props.getSecurity().getSecret();
+        this.secret = (raw == null ? "" : raw).getBytes(StandardCharsets.UTF_8);
         this.ttlHours = props.getSecurity().getTokenTtlHours();
-        boolean usingDefault = props.getSecurity().getSecret().startsWith("change-me");
-        if (usingDefault) {
+        boolean usingPlaceholder = isPlaceholderSecret(raw);
+        if (usingPlaceholder) {
             // fail-fast：生产环境用默认密钥等于任何人都能伪造 token，必须启动即失败而不是只告警
             if (props.getSecurity().isRequireExplicitSecret()) {
                 throw new IllegalStateException(
-                        "app.security.require-explicit-secret=true 但 JWT secret 仍是默认值，拒绝启动。"
+                        "app.security.require-explicit-secret=true 但 JWT secret 仍是占位值，拒绝启动。"
                                 + "请通过环境变量 JWT_SECRET 或配置 app.security.secret 指定随机长字符串。");
             }
-            log.warn("JWT secret 使用的是默认开发密钥，生产环境务必配置 app.security.secret！"
+            log.warn("JWT secret 使用的是默认/占位密钥，生产环境务必配置 app.security.secret！"
                     + "（可设置 app.security.require-explicit-secret=true 让生产环境启动即失败）");
         }
         if (this.secret.length < 32) {
             log.warn("JWT secret 长度仅 {} 字节，建议不少于 32 字节以抵抗离线爆破", this.secret.length);
         }
+    }
+
+    /**
+     * 判断是否仍是「占位/默认」密钥。
+     *
+     * <p>必须大小写不敏感：仓库里默认值是 {@code change-me-...}，
+     * 而部署脚本生成的占位值是 {@code CHANGE_ME_...} —— 若只按小写前缀匹配，
+     * 大写占位符会被当成合法密钥，fail-fast 静默失效。</p>
+     */
+    static boolean isPlaceholderSecret(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return true;
+        }
+        String lower = raw.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("change-me") || lower.contains("change_me")
+                || lower.contains("changeme") || lower.contains("please-use-a-long-random");
     }
 
     public record Claims(String username, Role role, long expiresAtEpoch) {
