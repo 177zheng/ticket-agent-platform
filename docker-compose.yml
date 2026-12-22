@@ -1,59 +1,51 @@
-# ============================================================
-#  企业工单多智能体处理平台 — Docker Compose 编排
-# ============================================================
-#  启动: docker compose up -d
-#  停止: docker compose down
-#  查看日志: docker compose logs -f
-
-version: "3.8"
-
+# 一键启动整套系统：应用 + MySQL
+#   docker compose up -d --build   →  浏览器访问 http://127.0.0.1:8080 （admin / admin123）
+#   docker compose logs -f app     →  看应用日志
+#   docker compose down            →  停止（数据保留在 ./data 与命名卷中）
 services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: ticket-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: ticketdb            # 容器首次启动自动建库
+    command:
+      - --character-set-server=utf8mb4    # 中文必须
+      - --collation-server=utf8mb4_general_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:                          # app 等 MySQL 真正可用后才启动
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-proot123"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # 不映射宿主机端口：仅供内部网络访问，避免和本机已有 MySQL(3306) 冲突
+
   app:
     build: .
-    container_name: ticket-agent-platform
-    restart: unless-stopped
+    container_name: ticket-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      # 指向 compose 内部网络的服务名 mysql（覆盖 application.yml 里的 localhost）
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ticketdb?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      DB_USER: root
+      DB_PASSWORD: root123
+      # 接入真实大模型：在同目录 .env 里配 LLM_API_KEY 即可；不配则跑内置 mock 规则引擎
+      LLM_MODE: ${LLM_MODE:-mock}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-glm-4.6}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://open.bigmodel.cn/api/paas/v4}
+      # 生产环境务必覆盖（换成一串 32 位以上随机字符）
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please-use-a-long-random-secret-key}
     ports:
       - "8080:8080"
-    environment:
-      # --- JVM 内存 ---
-      - JAVA_OPTS=-Xms256m -Xmx512m -Dfile.encoding=UTF-8
-      # --- LLM API Key (可选，mock 模式下不需要) ---
-      - LLM_API_KEY=${LLM_API_KEY:-}
-      # --- JWT 签名密钥 (生产环境必须修改) ---
-      - JWT_SECRET=${JWT_SECRET:-change-me-in-production}
-      # --- 数据库连接 (可选，默认使用 H2 文件数据库) ---
-      # - DB_USER=root
-      # - DB_PASSWORD=123456
-      # - SPRING_PROFILES_ACTIVE=mysql
     volumes:
-      # 持久化 H2 数据库文件（默认模式）
-      - app_data:/app/data
-      # 外部配置文件（可选，不挂载则用内置 application.yml）
-      # - ./application-prod.yml:/app/application.yml:ro
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/api/meta"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
-
-  # ===== 可选：使用 PostgreSQL 替代 H2（取消下面注释） =====
-  # postgres:
-  #   image: postgres:16-alpine
-  #   container_name: ticket-db
-  #   restart: unless-stopped
-  #   environment:
-  #     POSTGRES_DB: ticketdb
-  #     POSTGRES_USER: ticket
-  #     POSTGRES_PASSWORD: ticket
-  #   volumes:
-  #     - pg_data:/var/lib/postgresql/data
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U ticket -d ticketdb"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
+      - ./data:/app/data                  # 头像等文件持久化到宿主机
+    restart: unless-stopped
 
 volumes:
-  app_data:
-  # pg_data:
+  mysql-data:

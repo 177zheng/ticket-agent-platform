@@ -27,10 +27,11 @@ app:
   llm:
     # mock  = 内置规则引擎模拟三个 Agent，无需 API Key 即可完整跑通全流程
     # openai = 任意 OpenAI 兼容接口（智谱 GLM / DeepSeek / Qwen / OpenAI ...）
-    mode: mock
-    base-url: https://open.bigmodel.cn/api/paas/v4
+    # 以下四项均可用环境变量覆盖，容器/服务器部署无需改文件
+    mode: ${LLM_MODE:mock}
+    base-url: "${LLM_BASE_URL:https://open.bigmodel.cn/api/paas/v4}"
     api-key: ${LLM_API_KEY:}
-    model: glm-4.6
+    model: ${LLM_MODEL:glm-4.6}
     temperature: 0.2
     max-tokens: 1024
     timeout-seconds: 60

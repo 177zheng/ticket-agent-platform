@@ -35,7 +35,7 @@
 |------|--------|------|
 | **后端** | Java 21 + Spring Boot 3.5.16 | REST API + 智能体流水线 |
 | **前端** | Vue 3 + Element Plus + ECharts | SPA，构建后嵌入 JAR |
-| **数据库** | H2 (文件模式) | 默认可选 MySQL / PostgreSQL |
+| **数据库** | H2 (文件模式) | 裸机运行为 H2 零配置；`docker compose` 编排会额外拉起 MySQL 8（自动建库、utf8mb4）；也可切 PostgreSQL |
 | **LLM** | OpenAI 兼容接口 | 支持智谱 GLM / DeepSeek / Qwen / OpenAI |
 | **端口** | 8080 | 可自定义 |
 | **内存** | 最低 256MB，推荐 512MB | JVM 配置见下方 |
