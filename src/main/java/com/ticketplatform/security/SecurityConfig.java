@@ -46,8 +46,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/api/meta", "/error",
                                 "/", "/index.html", "/assets/**", "/favicon.ico",
-                                "/login", "/register", "/tickets", "/knowledge", "/profile",
-                                "/h2-console/**").permitAll()
+                                "/login", "/register", "/tickets", "/knowledge", "/profile").permitAll()
+                        // 注意：/h2-console 不再放行。H2 Web 控制台能直接读写全库，
+                        // 仅在开发期通过 spring.h2.console.enabled=true 临时开启，
+                        // 开启时它会落到 anyRequest().authenticated()，需登录且为管理员才能访问。
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // 头像图片：同源 <img> 加载不带 token，开放 GET
                         .requestMatchers(HttpMethod.GET, "/avatars/**").permitAll()

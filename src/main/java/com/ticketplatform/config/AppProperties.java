@@ -97,11 +97,32 @@ public class AppProperties {
         private java.util.List<String> corsOrigins =
                 java.util.List.of("http://localhost:5173", "http://127.0.0.1:5173");
 
+        /** 登录限流：窗口内允许的最大失败次数（实测加固前为无限次） */
+        private int loginMaxAttempts = 5;
+        /** 登录限流：失败计数的时间窗口（分钟） */
+        private int loginWindowMinutes = 10;
+        /** 登录限流：达到阈值后的锁定时长（分钟） */
+        private int loginBlockMinutes = 10;
+
+        /**
+         * 是否要求显式配置 secret：true 时若仍使用默认值则<b>启动失败</b>（fail-fast），
+         * 避免默认密钥被带上生产。开发环境保持 false 以便零配置启动。
+         */
+        private boolean requireExplicitSecret = false;
+
         public String getSecret() { return secret; }
         public void setSecret(String secret) { this.secret = secret; }
         public long getTokenTtlHours() { return tokenTtlHours; }
         public void setTokenTtlHours(long tokenTtlHours) { this.tokenTtlHours = tokenTtlHours; }
         public java.util.List<String> getCorsOrigins() { return corsOrigins; }
         public void setCorsOrigins(java.util.List<String> corsOrigins) { this.corsOrigins = corsOrigins; }
+        public int getLoginMaxAttempts() { return loginMaxAttempts; }
+        public void setLoginMaxAttempts(int loginMaxAttempts) { this.loginMaxAttempts = loginMaxAttempts; }
+        public int getLoginWindowMinutes() { return loginWindowMinutes; }
+        public void setLoginWindowMinutes(int loginWindowMinutes) { this.loginWindowMinutes = loginWindowMinutes; }
+        public int getLoginBlockMinutes() { return loginBlockMinutes; }
+        public void setLoginBlockMinutes(int loginBlockMinutes) { this.loginBlockMinutes = loginBlockMinutes; }
+        public boolean isRequireExplicitSecret() { return requireExplicitSecret; }
+        public void setRequireExplicitSecret(boolean requireExplicitSecret) { this.requireExplicitSecret = requireExplicitSecret; }
     }
 }

@@ -5,6 +5,7 @@ import com.ticketplatform.domain.User;
 import com.ticketplatform.repo.UserRepository;
 import com.ticketplatform.security.CurrentUser;
 import com.ticketplatform.security.JwtService;
+import com.ticketplatform.security.LoginAttemptGuard;
 import com.ticketplatform.service.AvatarService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -34,13 +35,16 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AvatarService avatarService;
+    private final LoginAttemptGuard loginAttemptGuard;
 
     public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                          JwtService jwtService, AvatarService avatarService) {
+                          JwtService jwtService, AvatarService avatarService,
+                          LoginAttemptGuard loginAttemptGuard) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.avatarService = avatarService;
+        this.loginAttemptGuard = loginAttemptGuard;
     }
 
     public record RegisterRequest(
@@ -73,14 +77,43 @@ public class AuthController {
         return loginResult(user);
     }
 
+    /**
+     * 登录换取 JWT。
+     *
+     * <p>含登录限流：以「用户名 @ 客户端 IP」为粒度统计失败次数，达到阈值后临时锁定并返回 429，
+     * 防止无限次暴力猜测口令（实测加固前 8 次错误密码零拦截）。</p>
+     */
     @PostMapping("/login")
-    public Map<String, Object> login(@Valid @RequestBody LoginRequest req) {
-        User user = userRepository.findByUsername(req.username())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码错误"));
-        if (!passwordEncoder.matches(req.password(), user.getPassword())) {
+    public Map<String, Object> login(@Valid @RequestBody LoginRequest req,
+                                     jakarta.servlet.http.HttpServletRequest http) {
+        String attemptKey = loginAttemptKey(req.username(), http);
+
+        LoginAttemptGuard.Decision decision = loginAttemptGuard.check(attemptKey);
+        if (decision.blocked()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "登录失败次数过多，请在 " + decision.retryAfterSeconds() + " 秒后重试");
+        }
+
+        User user = userRepository.findByUsername(req.username()).orElse(null);
+        boolean ok = user != null && passwordEncoder.matches(req.password(), user.getPassword());
+        if (!ok) {
+            loginAttemptGuard.onFailure(attemptKey);
+            // 不区分「用户不存在」与「密码错误」，避免用户名枚举
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "用户名或密码错误");
         }
+        loginAttemptGuard.onSuccess(attemptKey);
         return loginResult(user);
+    }
+
+    /**
+     * 限流键：用户名 + 客户端 IP。
+     *
+     * <p>按 IP 单独计数会误伤 NAT 后的整个内网用户；按用户名单独计数又能被换用户名绕过，
+     * 两者组合最贴近真实攻击面。部署在反向代理后时，需确保代理解析并传入真实客户端 IP。</p>
+     */
+    private static String loginAttemptKey(String username, jakarta.servlet.http.HttpServletRequest http) {
+        String ip = http.getRemoteAddr();
+        return (username == null ? "-" : username) + "@" + (ip == null ? "-" : ip);
     }
 
     @GetMapping("/me")

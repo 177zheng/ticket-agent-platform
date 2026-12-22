@@ -64,6 +64,13 @@ app:
   security:
     secret: ${JWT_SECRET:change-me-in-production-please-use-a-long-random-secret-key}
     token-ttl-hours: 12
+    # 登录限流：窗口内失败达到 N 次 → 锁定 M 分钟（按「用户名@客户端IP」计数）
+    # 加固前实测：连发 8 次错误密码全部 401、零拦截，可无限暴力猜测
+    login-max-attempts: 5
+    login-window-minutes: 10
+    login-block-minutes: 10
+    # 生产环境设为 true：若 JWT secret 仍是默认值则启动即失败（fail-fast），避免默认密钥上生产
+    require-explicit-secret: ${REQUIRE_EXPLICIT_SECRET:false}
     cors-origins:
       - http://localhost:5173
       - http://127.0.0.1:5173

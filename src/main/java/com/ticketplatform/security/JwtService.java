@@ -31,8 +31,19 @@ public class JwtService {
     public JwtService(AppProperties props) {
         this.secret = props.getSecurity().getSecret().getBytes(StandardCharsets.UTF_8);
         this.ttlHours = props.getSecurity().getTokenTtlHours();
-        if (props.getSecurity().getSecret().startsWith("change-me")) {
-            log.warn("JWT secret 使用的是默认开发密钥，生产环境务必配置 app.security.secret！");
+        boolean usingDefault = props.getSecurity().getSecret().startsWith("change-me");
+        if (usingDefault) {
+            // fail-fast：生产环境用默认密钥等于任何人都能伪造 token，必须启动即失败而不是只告警
+            if (props.getSecurity().isRequireExplicitSecret()) {
+                throw new IllegalStateException(
+                        "app.security.require-explicit-secret=true 但 JWT secret 仍是默认值，拒绝启动。"
+                                + "请通过环境变量 JWT_SECRET 或配置 app.security.secret 指定随机长字符串。");
+            }
+            log.warn("JWT secret 使用的是默认开发密钥，生产环境务必配置 app.security.secret！"
+                    + "（可设置 app.security.require-explicit-secret=true 让生产环境启动即失败）");
+        }
+        if (this.secret.length < 32) {
+            log.warn("JWT secret 长度仅 {} 字节，建议不少于 32 字节以抵抗离线爆破", this.secret.length);
         }
     }
 
