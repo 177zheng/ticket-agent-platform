@@ -1,0 +1,95 @@
+# ============================================================
+#  企业工单多智能体处理平台 — 生产环境配置
+#  用于服务器部署，覆盖默认 application.yml 中的设置
+# ============================================================
+#  使用方法:
+#    Docker: docker run -v ./application-prod.yml:/app/application.yml:ro ...
+#    原生:   java -jar app.jar --spring.config.location=file:./application-prod.yml,classpath:/application.yml
+# ============================================================
+
+server:
+  port: ${SERVER_PORT:8080}
+  # 生产环境建议关闭压缩，由 Nginx 反代处理
+  compression:
+    enabled: false
+
+spring:
+  application:
+    name: ticket-agent-platform
+
+  # ===== 数据库配置（三选一）=====
+  datasource:
+    # --- 方案 A: 文件版 H2（简单、适合小规模）---
+    url: jdbc:h2:file:./data/ticketdb;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+    # --- 方案 B: MySQL ---
+    # 使用方式: 设置环境变量 SPRING_PROFILES_ACTIVE=mysql, DB_USER=xxx, DB_PASSWORD=xxx
+    # url: jdbc:mysql://localhost:3306/ticketdb?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai
+    # driver-class-name: com.mysql.cj.jdbc.Driver
+    # username: ${DB_USER:root}
+    # password: ${DB_PASSWORD:}
+
+    # --- 方案 C: PostgreSQL ---
+    # 使用方式: 设置环境变量 SPRING_PROFILES_ACTIVE=postgres
+    # url: jdbc:postgresql://localhost:5432/ticketdb
+    # driver-class-name: org.postgresql.Driver
+    # username: ${DB_USER:ticket}
+    # password: ${DB_PASSWORD:ticket}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false  # 生产环境关闭 SQL 日志
+
+  h2:
+    console:
+      enabled: false  # 生产环境关闭 H2 Web Console
+
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 5MB
+
+app:
+  llm:
+    mode: ${LLM_MODE:mock}          # openai 或 mock
+    base-url: ${LLM_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:glm-4.6}
+    temperature: 0.2
+    max-tokens: 1024
+    timeout-seconds: 60
+
+  pipeline:
+    retry-attempts: 3
+    retry-backoff-ms: 800
+
+  knowledge:
+    chunk-size: 400
+    chunk-overlap: 80
+    top-k: 3
+
+  security:
+    # ⚠️ 生产环境必须修改！用 Keepass 生成 64 位随机字符串
+    secret: ${JWT_SECRET:change-me-in-production-please-use-a-long-random-secret-key}
+    token-ttl-hours: 12
+    cors-origins:
+      # 生产环境只允许实际域名
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+
+logging:
+  level:
+    com.ticketplatform: INFO
+    org.hibernate.SQL: warn
+    org.springframework.security: INFO
+  file:
+    path: ./logs
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30

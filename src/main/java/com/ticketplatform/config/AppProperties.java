@@ -47,17 +47,35 @@ public class AppProperties {
     public static class Pipeline {
         private int retryAttempts = 3;
         private long retryBackoffMs = 800;
+        /**
+         * 紧急工单强制升级的关键字：命中任一即强制 ESCALATE，覆盖 Agent 的判断。
+         * 评测发现 LLM 会过度保守（连生产事故都判 NEED_HUMAN），故用硬规则兜底。
+         * 可通过配置覆盖，例如追加公司特有的「P1」「一线不可用」等词。
+         */
+        private java.util.List<String> escalateKeywords = java.util.List.of(
+                "全员", "全公司", "整个部门", "所有人", "大面积", "生产事故", "宕机", "紧急");
 
         public int getRetryAttempts() { return retryAttempts; }
         public void setRetryAttempts(int retryAttempts) { this.retryAttempts = retryAttempts; }
         public long getRetryBackoffMs() { return retryBackoffMs; }
         public void setRetryBackoffMs(long retryBackoffMs) { this.retryBackoffMs = retryBackoffMs; }
+        public java.util.List<String> getEscalateKeywords() { return escalateKeywords; }
+        public void setEscalateKeywords(java.util.List<String> escalateKeywords) { this.escalateKeywords = escalateKeywords; }
     }
 
     public static class Knowledge {
         private int chunkSize = 400;
         private int chunkOverlap = 80;
         private int topK = 3;
+        /**
+         * 手册片段的最低相关性分数（重叠 token 数 / 查询 token 数）。
+         * 原为硬编码 0.08。已改为可配置并做过消融实验：
+         * 0.08 → 自动解决率 26.7%；0.25 → 10.0%（更差，因为相关手册也被过滤掉）。
+         * 结论：瓶颈是上下文供给，不是噪音，故保留 0.08 并开放配置。
+         */
+        private double minScore = 0.08;
+        /** 相似历史工单的最低分数。同样保留原值 0.05，开放配置。 */
+        private double similarMinScore = 0.05;
 
         public int getChunkSize() { return chunkSize; }
         public void setChunkSize(int chunkSize) { this.chunkSize = chunkSize; }
@@ -65,6 +83,10 @@ public class AppProperties {
         public void setChunkOverlap(int chunkOverlap) { this.chunkOverlap = chunkOverlap; }
         public int getTopK() { return topK; }
         public void setTopK(int topK) { this.topK = topK; }
+        public double getMinScore() { return minScore; }
+        public void setMinScore(double minScore) { this.minScore = minScore; }
+        public double getSimilarMinScore() { return similarMinScore; }
+        public void setSimilarMinScore(double similarMinScore) { this.similarMinScore = similarMinScore; }
     }
 
     public static class Security {

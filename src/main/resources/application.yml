@@ -37,10 +37,29 @@ app:
   pipeline:
     retry-attempts: 3        # LLM 调用失败重试次数
     retry-backoff-ms: 800    # 重试退避基数（指数退避）
+    # 紧急工单强制升级关键字：命中任一即强制 ESCALATE，覆盖 Agent 的判断
+    # 理由：评测发现 LLM 过度保守，连「全公司 OA 打不开、生产事故」都只判 NEED_HUMAN
+    escalate-keywords:
+      - 全员
+      - 全公司
+      - 整个部门
+      - 所有人
+      - 大面积
+      - 生产事故
+      - 宕机
+      - 紧急
   knowledge:
     chunk-size: 400          # 运维手册分块字符数
     chunk-overlap: 80        # 相邻块重叠字符数
     top-k: 3                 # 检索返回条数
+    # 相关性阈值：重叠 token 数 / 查询 token 数
+    # 消融实验结论（30 条评测集，GLM-4-Flash）：
+    #   0.08（原值）→ 自动解决率 26.7%
+    #   0.25（调高）→ 自动解决率 10.0%，反而更差
+    # 原因：调高会把「相关手册」也一起过滤掉，LLM 上下文不足时更倾向转人工。
+    # 结论：瓶颈不在噪音，而在上下文供给。故保留原值，但开放配置以便后续调优。
+    min-score: 0.08
+    similar-min-score: 0.05  # 相似历史工单的最低分数
   security:
     secret: ${JWT_SECRET:change-me-in-production-please-use-a-long-random-secret-key}
     token-ttl-hours: 12

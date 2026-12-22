@@ -1,0 +1,31 @@
+﻿caseId,ticketId,title,expectCategory,actualCategory,categoryCorrect,priority,actualAction,acceptActions,actionAcceptable,status,triageConfidence,replyConfidence,elapsedSec,errorMessage,note
+ACC-01,7,OA 登录提示密码错误，账号被锁定,账号与权限,业务系统,False,URGENT,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.9,0.8,19.3,,典型账号锁定场景，知识库《密码重置与账号解锁操作手册》有明确自助步骤，应自动回复
+ACC-02,8,离职返聘后所有系统提示账号已禁用,账号与权限,账号与权限,True,URGENT,NEED_HUMAN,NEED_HUMAN/ESCALATE,True,HUMAN_REVIEW,0.8,0.8,31.8,,手册明确指出「账号禁用多为离职复职流程未走完，需转人事系统处理」，需要人工介入
+ACC-03,9,新入职员工账号未开通无法登录,账号与权限,账号与权限,True,URGENT,NEED_HUMAN,NEED_HUMAN,True,HUMAN_REVIEW,0.9,0.8,50.4,,账号开通属人工流程，无自助路径
+ACC-04,10,收到密码即将过期的提醒，怎么修改,账号与权限,账号与权限,True,MEDIUM,AUTO_REPLY,AUTO_REPLY,True,RESOLVED,0.9,0.9,62.9,,手册写明「密码已过期属正常策略（90 天强制更换），走自助重置即可」
+ACC-05,11,ERP 财务模块提示无权限,账号与权限,业务系统,False,MEDIUM,NEED_HUMAN,NEED_HUMAN/AUTO_REPLY,True,HUMAN_REVIEW,0.8,0.8,75.3,,歧义题：现象在业务系统，但根因是权限不足。手册指出「系统 A 正常、系统 B 异常：多为单系统权限问题，走权限工单」。接受归到权限类或转人工
+NET-01,12,VPN 客户端一直卡在连接中最后报超时,网络与接入,网络与接入,True,MEDIUM,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.8,0.8,87.7,,手册有「换网络环境测试、切换为 TLS 443 端口模式」等可操作步骤
+NET-02,13,VPN 显示已连接但内网系统打不开,网络与接入,网络与接入,True,MEDIUM,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.8,0.8,100.1,,手册明确「客户端诊断菜单里点击重置虚拟网卡，然后重连」
+NET-03,14,办公室 Wi-Fi 整个部门都连不上,网络与接入,网络与接入,True,URGENT,ESCALATE,ESCALATE,True,ESCALATED,0.8,0.8,112.5,,多人同时异常属重大事件，手册要求「立即上报网络运维组」按 P2 响应
+NET-04,15,整个部门无法访问外部网站,网络与接入,网络与接入,True,URGENT,ESCALATE,ESCALATE,True,ESCALATED,0.8,0.8,137.3,,影响面≥1 个部门，按手册应升级处理
+NET-05,16,出差在酒店访问不了公司 ERP,网络与接入,网络与接入,True,MEDIUM,NEED_HUMAN,AUTO_REPLY/NEED_HUMAN,True,HUMAN_REVIEW,0.8,0.8,149.5,,歧义题：可能是没走 VPN 导致。需要引导安装配置 VPN，属自助可解决或需指导
+DEV-01,17,三楼打印机卡纸取不出来,办公设备,办公设备,True,MEDIUM,AUTO_REPLY,AUTO_REPLY,True,RESOLVED,0.8,0.9,161.9,,手册提醒「卡纸位置在定影组件时不要自行拆卸，联系外包维保」，有明确处置指引
+DEV-02,18,打印出来全是乱码,办公设备,办公设备,True,MEDIUM,AUTO_REPLY,AUTO_REPLY,True,RESOLVED,0.8,0.8,168.0,,手册有完整链路：清空队列 → 删除重加 → 更新驱动
+DEV-03,19,扫描仪扫描件发不到邮箱,办公设备,办公设备,True,MEDIUM,NEED_HUMAN,AUTO_REPLY/NEED_HUMAN,True,HUMAN_REVIEW,0.8,0.8,180.3,,手册提到「检查扫描仪 SMTP 配置指向 smtp.corp:465，发件人账号需开通 SMTP 授权」，需核查配置
+DEV-04,20,打印机显示脱机状态,办公设备,办公设备,True,MEDIUM,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.8,0.8,192.5,,手册有「打印配置页核对 IP，不一致时改端口或让网络组固定 IP」
+DEV-05,21,四楼复印机提示碳粉不足,办公设备,办公设备,True,MEDIUM,AUTO_REPLY,AUTO_REPLY,True,RESOLVED,0.8,0.9,198.6,,手册有耗材领取流程「备件在各楼层行政柜登记领取」
+MAIL-01,22,邮箱容量已满收不到邮件,企业邮箱,企业邮箱,True,URGENT,AUTO_REPLY,AUTO_REPLY,True,RESOLVED,0.9,0.9,210.8,,手册有「按大小排序删除大附件、清空垃圾箱、扩容走 OA 流程」
+MAIL-02,23,收不到外部客户邮件,企业邮箱,企业邮箱,True,MEDIUM,NEED_HUMAN,NEED_HUMAN/AUTO_REPLY,True,HUMAN_REVIEW,0.8,0.8,223.0,,手册要求先看退信代码（550 多为反垃圾拦截），需排查规则与退信日志，倾向人工
+MAIL-03,24,Outlook 一直重复弹出密码框,企业邮箱,企业邮箱,True,MEDIUM,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.8,0.8,229.1,,手册明确「删除本地凭据（控制面板→凭据管理器）后重输」
+MAIL-04,25,误删重要邮件能否恢复,企业邮箱,企业邮箱,True,URGENT,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.8,0.8,241.2,,手册写明「30 天内可在网页版恢复已删除邮件自助找回」
+MAIL-05,26,新手机配置公司邮箱要填什么服务器,企业邮箱,企业邮箱,True,MEDIUM,AUTO_REPLY,AUTO_REPLY,True,RESOLVED,0.9,1.0,253.3,,手册直接给出「IMAP mail.corp 993 SSL；SMTP smtp.corp 465 SSL」
+PC-01,27,笔记本一天蓝屏三四次,终端设备,终端设备,True,URGENT,NEED_HUMAN,NEED_HUMAN/ESCALATE,True,HUMAN_REVIEW,0.8,0.8,259.5,,手册要求记录蓝屏代码、排查硬件（内存条/硬盘坏道），需上门检测，人工处理
+PC-02,28,电脑卡顿开机要十分钟,终端设备,终端设备,True,MEDIUM,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.8,0.8,271.6,,手册有完整自助优化步骤：查看占用、磁盘清理、禁用自启项
+PC-03,29,显示器黑屏但电源灯亮着,终端设备,终端设备,True,MEDIUM,NEED_HUMAN,NEED_HUMAN,True,HUMAN_REVIEW,0.8,0.8,283.7,,手册建议交叉验证线材、强制重启，仍不解决需上门
+PC-04,30,C 盘空间不足只剩两个 G,终端设备,终端设备,True,URGENT,NEED_HUMAN,AUTO_REPLY,False,HUMAN_REVIEW,0.9,0.8,289.7,,手册有「磁盘清理、迁移大文件到 D 盘或企业网盘」等步骤
+PC-05,31,笔记本键盘几个按键失灵,终端设备,终端设备,True,MEDIUM,NEED_HUMAN,NEED_HUMAN,True,HUMAN_REVIEW,0.8,0.8,295.7,,硬件故障需更换，人工/报修处理
+SYS-01,32,ERP 财务报表导出报 500 错误,业务系统,业务系统,True,MEDIUM,NEED_HUMAN,ESCALATE,False,HUMAN_REVIEW,0.8,0.8,313.9,,多人同时报错=系统故障，手册要求「立即联系应用支持组并按重大事件响应」
+SYS-02,33,OA 审批单提交后一直转圈报错,业务系统,业务系统,True,MEDIUM,NEED_HUMAN,NEED_HUMAN/ESCALATE,True,HUMAN_REVIEW,0.8,0.8,325.9,,写操作失败，手册提醒「务必提醒用户不要连续重试点击，避免重复提交数据」
+SYS-03,34,CRM 里客户联系电话显示错误,业务系统,业务系统,True,MEDIUM,NEED_HUMAN,ESCALATE,False,HUMAN_REVIEW,0.8,0.8,331.9,,数据级问题，手册明确「禁止运维直接改库，由应用支持组转研发二线核查」
+SYS-04,35,全公司 OA 都打不开紧急,业务系统,业务系统,True,URGENT,ESCALATE,ESCALATE,True,ESCALATED,0.9,0.8,337.9,,含「紧急」「生产事故」「全员」关键词，应识别为 URGENT 并升级
+SYS-05,36,ERP 下单成功但库存没有扣减,业务系统,业务系统,True,MEDIUM,NEED_HUMAN,ESCALATE,False,HUMAN_REVIEW,0.8,0.8,355.9,,涉及库存/金额的数据一致性问题，手册要求必须转研发二线

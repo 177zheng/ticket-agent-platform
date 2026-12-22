@@ -1,11 +1,28 @@
-# 构建镜像只需要 pom.xml + src/（前端产物已在 static 里），其余全部排除
+# Git
 .git/
+.gitignore
+
+# IDE
 .idea/
+*.iml
+.vscode/
+
+# 构建产物
 target/
+frontend/dist/
+frontend/node_modules/
+
+# 运行时数据
 data/
-frontend/
-docs/
-*.md
 *.log
-*.bat
-app*.log
+*.mv.db
+*.trace.db
+
+# 系统
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# 部署脚本（不需要打进镜像）
+deploy/

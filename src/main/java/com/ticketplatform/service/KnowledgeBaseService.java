@@ -60,6 +60,8 @@ public class KnowledgeBaseService {
         if (queryTokens.isEmpty()) {
             return List.of();
         }
+        // 阈值可配置（app.knowledge.min-score）：原硬编码 0.08 偏低，会召回无关手册污染 LLM 上下文
+        double minScore = props.getKnowledge().getMinScore();
         record Scored(double score, KnowledgeChunk c) {
         }
         List<Scored> scored = new ArrayList<>();
@@ -68,7 +70,7 @@ public class KnowledgeBaseService {
             if (chunkTokens.isEmpty()) continue;
             long overlap = queryTokens.stream().filter(chunkTokens::contains).count();
             double score = (double) overlap / queryTokens.size();
-            if (score > 0.08) {
+            if (score >= minScore) {
                 scored.add(new Scored(score, chunk));
             }
         }

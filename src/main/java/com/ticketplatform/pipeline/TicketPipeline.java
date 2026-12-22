@@ -50,6 +50,7 @@ public class TicketPipeline {
     private final ReplyAgent replyAgent;
     private final MailSender mailSender;
     private final ObjectMapper objectMapper;
+    private final EscalationRule escalationRule;
 
     public TicketPipeline(TicketRepository ticketRepository,
                           TicketTransitionService transitions,
@@ -57,7 +58,8 @@ public class TicketPipeline {
                           RetrievalAgent retrievalAgent,
                           ReplyAgent replyAgent,
                           MailSender mailSender,
-                          ObjectMapper objectMapper) {
+                          ObjectMapper objectMapper,
+                          EscalationRule escalationRule) {
         this.ticketRepository = ticketRepository;
         this.transitions = transitions;
         this.triageAgent = triageAgent;
@@ -65,6 +67,7 @@ public class TicketPipeline {
         this.replyAgent = replyAgent;
         this.mailSender = mailSender;
         this.objectMapper = objectMapper;
+        this.escalationRule = escalationRule;
     }
 
     /** 异步触发处理（REST 创建工单后调用，立即返回） */
@@ -174,10 +177,24 @@ public class TicketPipeline {
     }
 
     private void finalizeTicket(Ticket ticket) {
-        SuggestedAction action = ticket.getSuggestedAction();
-        if (action == null) {
-            action = SuggestedAction.NEED_HUMAN;
+        SuggestedAction agentAction = ticket.getSuggestedAction();
+        if (agentAction == null) {
+            agentAction = SuggestedAction.NEED_HUMAN;
         }
+
+        // ---- 硬规则兜底：生产级故障不能只由概率模型决定是否升级 ----
+        // 评测发现 LLM 从不给 ESCALATE（连「全公司 OA 打不开、生产事故」都判 NEED_HUMAN），
+        // 故命中紧急关键字时强制升级，并把 Agent 原判断写入审计事件留痕。
+        SuggestedAction action = escalationRule.override(ticket, agentAction);
+        if (action != agentAction) {
+            String keyword = escalationRule.matchedKeyword(
+                    ticket.getTitle() + " " + ticket.getDescription());
+            ticket.setSuggestedAction(action);
+            transitions.recordNote(ticket, "ESCALATION_RULE",
+                    "硬规则命中紧急关键字「" + keyword + "」，强制升级"
+                            + "（覆盖 Agent 原判断：" + agentAction + "）");
+        }
+
         switch (action) {
             case AUTO_REPLY -> {
                 sendMailSafely(ticket);
@@ -187,7 +204,9 @@ public class TicketPipeline {
                         "智能体自动回复邮件并关单（置信度=" + ticket.getReplyConfidence() + "）");
             }
             case ESCALATE -> transitions.transition(ticket, TicketStatus.ESCALATED, "SYSTEM",
-                    "按 Agent 建议转人工处理组：" + ticket.getAssignedTeam());
+                    action == agentAction
+                            ? "按 Agent 建议转人工处理组：" + ticket.getAssignedTeam()
+                            : "命中紧急关键字强制升级至处理组：" + ticket.getAssignedTeam());
             case NEED_HUMAN -> transitions.transition(ticket, TicketStatus.HUMAN_REVIEW, "SYSTEM",
                     "回复草稿待人工审核（置信度=" + ticket.getReplyConfidence() + "）");
         }

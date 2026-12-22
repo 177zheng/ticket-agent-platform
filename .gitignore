@@ -15,3 +15,8 @@ data/
 # 系统
 .DS_Store
 Thumbs.db
+
+# 个人求职材料：简历准备笔记、面试稿、含真实服务器信息与个人路径的部署记录
+# （技术向的部署与评测文档见 DEPLOY.md 与 eval/README.md）
+项目总结与实习准备.md
+deploy/部署到阿里云轻量服务器.md

@@ -53,6 +53,8 @@ public class RetrievalAgent {
         if (queryTokens.isEmpty()) {
             return List.of();
         }
+        // 阈值可配置（app.knowledge.similar-min-score）：原 0.05 偏低，无关历史案例会污染 LLM 上下文
+        double minScore = props.getKnowledge().getSimilarMinScore();
         record Scored(double score, Ticket t) {
         }
         List<Scored> scored = new ArrayList<>();
@@ -66,7 +68,7 @@ public class RetrievalAgent {
             if (current.getCategory() != null && current.getCategory().equals(t.getCategory())) {
                 score += 0.15;
             }
-            if (score > 0.05) {
+            if (score >= minScore) {
                 scored.add(new Scored(score, t));
             }
         }
