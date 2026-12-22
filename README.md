@@ -143,6 +143,7 @@ ticket-agent-platform/
 ├── frontend/                      Vue3 前端源码（Vite + Element Plus + ECharts）
 │   └── src/views/                 Dashboard / Tickets / Knowledge / Login / Register
 ├── eval/                          效果评测：30 条评测集 + 评测脚本 + 实验报告 + 原始数据
+├── docs/                          文档配图（评测结果可视化）
 └── deploy/                        部署脚本（systemd 一键安装 / Nginx 反代配置）
 ```
 
@@ -174,6 +175,8 @@ ticket-agent-platform/
 不止验证"能跑通"，还量化了"好不好"。
 
 评测集 **30 条工单**覆盖 6 类 IT 问题（账号权限 / 网络接入 / 办公设备 / 企业邮箱 / 终端设备 / 业务系统），每条人工标注**期望类别**与**可接受的处置动作集合**。
+
+![效果评测](docs/eval-benchmark.png)
 
 ```bash
 cd eval
